@@ -1,0 +1,711 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Range: a synonym game for IELTS Task 1</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&display=swap">
+<style>
+:root{
+  color-scheme:light;
+  --paper:#f4ecdd; --paper-deep:#e9dcc5; --ink:#1f1713; --ink-soft:#5d4c41; --red:#963318; --line:#b7a285;
+  --display:"IM Fell English","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif;
+  --body:"Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--paper);color:var(--ink);font:18px/1.5 var(--body)}
+main{max-width:760px;margin:0 auto;padding:28px 20px 64px}
+h1,h2{font-family:var(--display);font-weight:400;line-height:1.12;margin:0;text-wrap:balance}
+h1{font-size:clamp(3.2rem,13vw,5.5rem);color:var(--red)}
+h2{font-size:clamp(1.8rem,6vw,2.6rem)}
+p{margin:.6em 0;max-width:60ch}
+button,input,select{font:inherit;color:inherit}
+button{min-height:46px;padding:8px 20px;border:1.5px solid var(--ink);background:transparent;border-radius:3px;cursor:pointer}
+button:hover{background:var(--paper-deep)}
+button.main{background:var(--red);border-color:var(--red);color:#fff8ec}
+button.main:hover{background:#7b2811}
+button.plain{border-color:transparent;text-decoration:underline;text-underline-offset:4px;padding-inline:6px}
+:focus-visible{outline:3px solid var(--red);outline-offset:3px}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:22px 0}
+label{display:grid;gap:4px;color:var(--ink-soft);font-size:1rem}
+select{min-height:46px;padding:6px 10px;border:1.5px solid var(--line);border-radius:3px;background:var(--paper);color:var(--ink);max-width:100%}
+.soft{color:var(--ink-soft)}
+.bar{display:flex;justify-content:space-between;gap:16px;font-variant-numeric:tabular-nums;margin-bottom:14px}
+.bar b{font-family:var(--display);font-weight:400;font-size:1.6rem;line-height:1}
+#clock.low{color:var(--red)}
+#answerForm{display:flex;gap:10px;margin:20px 0 0}
+#answer{flex:1;min-width:0;min-height:54px;padding:8px 14px;font-size:1.25rem;border:1.5px solid var(--ink);border-radius:3px;background:#fffaf0}
+#say{min-height:4.6em;margin:12px 0 0}
+#rvTitle::first-letter,#dnRounds .w::first-letter,#card .big::first-letter{text-transform:uppercase}
+#dnRounds .w{display:block}
+#say strong{color:var(--red)}
+#range{display:block;width:100%;height:230px}
+#range text{font:13px var(--body);fill:var(--ink)}
+#range .new{animation:rise .45s ease-out;transform-origin:50% 200px}
+@keyframes rise{from{transform:scaleY(.05)}}
+@media (prefers-reduced-motion:reduce){#range .new{animation:none}}
+.words{list-style:none;margin:18px 0;padding:0}
+.words li{display:grid;grid-template-columns:3.4em 1fr;gap:2px 12px;padding:10px 0;border-top:1px solid var(--line)}
+.words .pts{font-variant-numeric:tabular-nums;text-align:right;color:var(--ink-soft)}
+.words .w{font-family:var(--display);font-size:1.3rem;line-height:1.2}
+.words .ex{grid-column:2;font-size:1rem;color:var(--ink-soft)}
+.words .got .w,.words .got .pts{color:var(--red)}
+.words .tag{font:1rem var(--body);color:var(--red)}
+em.k{font-style:normal;color:var(--red)}
+#card{display:block;width:100%;min-height:290px;padding:28px 24px;text-align:center;background:#fffaf0;border:1.5px solid var(--ink);outline-offset:4px}
+#card:hover{background:#fffaf0}
+#card .big{display:block;font-family:var(--display);font-size:clamp(2rem,8vw,3.2rem);line-height:1.1}
+#card .mid{display:block;font-size:1.2rem;margin-top:16px}
+#card .note{display:block;color:var(--ink-soft);margin-top:14px;font-size:1rem}
+</style>
+</head>
+<body>
+<main>
+
+<section id="home">
+  <h1>Range</h1>
+  <p>A synonym game for IELTS Writing Task 1. You get a meaning, and you name every word or phrase you know for it. Common words score a little. Rare ones score up to 1,000.</p>
+  <div class="row">
+    <label>Rounds<select id="optRounds"><option>3</option><option selected>5</option><option>7</option><option>14</option></select></label>
+    <label>Time per round<select id="optTime"><option value="30">30 seconds</option><option value="60" selected>60 seconds</option><option value="90">90 seconds</option><option value="0">No limit</option></select></label>
+  </div>
+  <div class="row">
+    <button class="main" id="start">Start game</button>
+    <button id="toCards">Flash cards</button>
+  </div>
+  <p class="soft" id="best"></p>
+</section>
+
+<section id="play" hidden>
+  <div class="bar"><span id="roundNo"></span><b id="clock"></b><span>Score <b id="score">0</b></span></div>
+  <h2 id="prompt"></h2>
+  <form id="answerForm" autocomplete="off">
+    <input id="answer" aria-label="Your answer" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="send" maxlength="60">
+    <button class="main">Enter</button>
+  </form>
+  <p id="say" aria-live="polite"></p>
+  <svg id="range" role="img" aria-label="Your answers drawn as mountains. Higher peaks scored more."></svg>
+  <button class="plain" id="endRound">End round</button>
+</section>
+
+<section id="review" hidden>
+  <div class="bar"><span id="rvNo"></span><span>Score <b id="rvScore"></b></span></div>
+  <h2 id="rvTitle"></h2>
+  <p id="rvSum"></p>
+  <div class="row"><button class="main" id="next"></button></div>
+  <ul class="words" id="rvWords"></ul>
+</section>
+
+<section id="done" hidden>
+  <h2 id="dnTitle"></h2>
+  <p id="dnSum"></p>
+  <div class="row">
+    <button class="main" id="studyMissed">Study missed words</button>
+    <button id="again">Play again</button>
+    <button class="plain" data-home>Home</button>
+  </div>
+  <ul class="words" id="dnRounds"></ul>
+  <div id="unknownBox"><h2>Answers to check</h2>
+  <p>These weren't in the word bank. Some may still be right.</p><ul class="words" id="dnUnknown"></ul></div>
+</section>
+
+<section id="cards" hidden>
+  <div class="bar"><span id="cdLeft"></span><button class="plain" data-home>Home</button></div>
+  <div class="row" style="margin-top:0">
+    <label>Deck<select id="deck"></select></label>
+    <label>Front of card<select id="side"><option value="word">Word</option><option value="gap">Meaning and gap</option></select></label>
+  </div>
+  <button id="card" aria-live="polite"></button>
+  <div class="row" id="cdActions">
+    <button id="cdAgain">Still learning</button>
+    <button class="main" id="cdKnow">Got it</button>
+  </div>
+</section>
+
+</main>
+
+<script>
+/* ============================ WORD BANK ============================
+   Edit this freely. One answer per line:
+
+     answer | type | points | example, with the *key words* starred | extra forms | note
+
+   type: v  regular verb   (adds -s, -ed, -ing to the first word)
+         vv regular verb that doubles its last letter (drop, dropped)
+         n  noun           (adds a plural)
+         x  exactly as written; put every other form in "extra forms"
+   note: start it with ! to flag the answer as too informal for Task 1.
+
+   Lines starting with "trap" score nothing and explain a common mistake:
+     trap | wrong answer, other spelling | explanation
+   =================================================================== */
+const BANK_TEXT = `
+# a figure goes up
+go up | x | 30 | Prices *went up* every year. | goes up,went up,gone up,going up | !Write "rise" or "increase" instead.
+increase | v | 40 | Sales *increased* from 20 to 35 million.
+rise | x | 60 | The figure *rose* to 48% in 2010. | rises,rose,risen,rising
+grow | x | 90 | The population *grew* by two million. | grows,grew,grown,growing,growth
+climb | v | 220 | Visitor numbers *climbed* to 900,000.
+jump | v | 240 | Exports *jumped* from 12 to 30 tonnes.
+double | v | 250 | The number of users *doubled* to 40 million. | | Only for exactly, or almost exactly, twice as much.
+gain | v | 300 | Rail travel *gained* 8 percentage points.
+triple | v | 320 | Online sales *tripled* over the decade. | treble,trebled,trebles
+expand | v | 350 | The market *expanded* rapidly after 1995. | expansion
+upward trend | n | 360 | Car ownership followed an *upward trend*. | upwards trend
+shoot up | x | 380 | Demand *shot up* in 2004. | shoots up,shot up,shooting up | !Write "surge" or "soar" instead.
+spike | v | 400 | Electricity use *spiked* at 7 p.m. | | A sudden rise that usually comes straight back down.
+soar | v | 430 | House prices *soared* after 2000.
+skyrocket | v | 450 | Smartphone sales *skyrocketed* from 2010. | | Only for a very large rise.
+surge | v | 480 | There was a *surge* in coal imports.
+rocket | v | 520 | The figure *rocketed* to 85%. | | Only for a very large rise.
+leap | v | 560 | Membership *leapt* from 5,000 to 14,000. | leapt
+multiply | v | 640 | The number of outlets *multiplied* during the 1990s.
+escalate | v | 680 | Healthcare costs *escalated* after 2005. | escalation | Mostly for costs and problems.
+mount | v | 760 | Losses *mounted* throughout the year.
+upturn | n | 780 | The chart shows an *upturn* in employment.
+swell | v | 820 | The city's population *swelled* to nine million. | swollen
+uptick | n | 850 | There was a slight *uptick* in fuel use.
+balloon | v | 870 | Spending *ballooned* to $90 billion.
+burgeon | v | 950 | The *burgeoning* tourism sector overtook farming.
+trap | raise, raised, raises, raising | "Raise" needs an object (they raised prices). A figure rises by itself.
+trap | arise, arose, arises | "Arise" means a problem or situation appears. You want "rise".
+trap | ascend, ascended, ascends | "Ascend" is for moving upwards, like a climber. Figures don't ascend.
+
+# a figure goes down
+go down | x | 30 | Prices *went down* after 2008. | goes down,went down,gone down,going down | !Write "fall" or "decrease" instead.
+decrease | v | 40 | The figure *decreased* to 15%.
+fall | x | 60 | Coal use *fell* sharply. | falls,fell,fallen,falling
+drop | vv | 80 | Attendance *dropped* by a third.
+decline | v | 110 | There was a steady *decline* in newspaper sales.
+reduce | v | 140 | Water use *was reduced* by 20%. | reduction,reductions,was reduced,be reduced | Say a figure "was reduced", not that it "reduced".
+crash | v | 300 | Share prices *crashed* in 1929. | | Dramatic. Best kept for prices and markets.
+dip | vv | 330 | Sales *dipped* slightly in March.
+downward trend | n | 360 | Smoking rates followed a *downward trend*. | downwards trend
+shrink | x | 420 | The workforce *shrank* to 3,000. | shrinks,shrank,shrunk,shrinking
+plummet | v | 440 | Film camera sales *plummeted* after 2002.
+sink | x | 460 | The rate *sank* to just 4%. | sinks,sank,sunk,sinking
+plunge | v | 490 | Oil prices *plunged* in 2014.
+collapse | v | 500 | Demand for typewriters *collapsed*.
+halve | v | 540 | The number of farms *halved* to 6,000.
+slide | x | 560 | The figure *slid* from 40% to 31%. | slides,slid,sliding
+slip | vv | 600 | Japan *slipped* to third place.
+slump | v | 620 | There was a *slump* in car production.
+tumble | v | 640 | Rail use *tumbled* to 12%.
+diminish | v | 680 | The gap between the two groups *diminished*.
+downturn | n | 740 | The *downturn* in tourism lasted two years.
+contract | v | 790 | The industry *contracted* by 6%. | contraction,contractions
+nosedive | v | 830 | Sales *nosedived* in the final quarter. | nose dive,nose dived | !Vivid, but it sounds like a news headline.
+dwindle | v | 860 | Fish stocks *dwindled* to a fraction of their 1970 level.
+subside | v | 900 | Demand *subsided* after the summer.
+wane | v | 930 | Interest in the scheme *waned* after 2012.
+trap | descend, descended, descends | "Descend" is for moving downwards, like a plane. Figures don't descend.
+trap | downgrade, downgraded | "Downgrade" means giving something a lower rating.
+
+# a figure keeps going up and down
+go up and down | x | 40 | The price *went up and down* all year. | goes up and down,went up and down,going up and down,up and down,ups and downs | !Write "fluctuate" instead.
+fluctuate | v | 120 | Rainfall *fluctuated* between 60 and 95 mm. | fluctuation,fluctuations
+bounce back and forth | v | 150 | The rate *bounced back and forth* until 2005. | back and forth,go back and forth | !Write "fluctuate" or "oscillate" instead.
+vary | v | 160 | Monthly sales *varied* between 200 and 450 units. | variation,variations,variable
+bounce around | v | 200 | The figure *bounced around* for a decade. | bounce,bounced,bounces | !Write "fluctuate" instead.
+unstable | x | 230 | Prices were *unstable* throughout the period. | instability
+unpredictable | x | 300 | The pattern was *unpredictable* after 1990. | unpredictably
+inconsistent | x | 380 | Growth was *inconsistent* across the decade. | inconsistently,inconsistency
+irregular | x | 420 | The figures show an *irregular* pattern. | irregularly
+rollercoaster | x | 440 | Sales had a *rollercoaster* year. | roller coaster,roller coaster ride | !Good in Speaking, too casual for Task 1.
+wobble | v | 460 | The rate *wobbled* around 5%. | | !Write "fluctuate slightly" instead.
+swing | x | 480 | The balance *swung* between profit and loss. | swings,swung,swinging
+volatile | x | 520 | Oil prices were highly *volatile*. | volatility
+zigzag | vv | 560 | The line *zigzagged* between 10 and 20. | zig zag | !Describes the line on the page, not the data.
+erratic | x | 640 | Rice output was *erratic* until 1985. | erratically
+oscillate | v | 780 | Temperatures *oscillated* between 18 and 24 degrees. | oscillation,oscillations
+seesaw | v | 820 | The two currencies *seesawed* for most of 2009. | see saw,see sawed
+waver | v | 850 | Support *wavered* between 45% and 52%.
+trap | vacillate, vacillated | People vacillate when they can't decide. Figures fluctuate.
+trap | change, changed, changes | "Change" could mean one move in one direction. Find a word for repeated movement.
+
+# a figure stays the same
+stay the same | x | 40 | The number of schools *stayed the same*. | same,the same,stays the same,stayed the same,remain the same,remained the same
+stable | x | 110 | The rate remained *stable* at 7%. | stability,remain stable,stay stable
+unchanged | x | 130 | The figure was *unchanged* in 2015. | not change,did not change,no change,does not change
+steady | x | 170 | Imports held *steady* at 50 tonnes. | remain steady,stay steady
+constant | x | 180 | The proportion remained *constant*. | constantly
+consistent | x | 260 | Spending was *consistent* from year to year. | consistently
+flat | x | 300 | Wages remained *flat* for five years.
+level off | v | 330 | Growth *levelled off* after 2010. | levelled off,levelling off
+stabilise | v | 380 | The figure *stabilised* at around 30%. | stabilize,stabilized,stabilizes,stabilizing
+level out | v | 400 | Demand *levelled out* in the 1990s. | levelled out,levelling out
+plateau | v | 480 | Sales *plateaued* at two million units. | plateaux,reach a plateau,reached a plateau
+hold steady | x | 540 | The birth rate *held steady* until 1980. | holds steady,held steady,holding steady
+static | x | 620 | The number of staff was *static*.
+flatten out | v | 650 | The curve *flattened out* after week six. | flatten,flattened,flattens
+hover around | v | 690 | The figure *hovered around* 25%. | hover,hovered,hovers,hover at,hovered at | It means staying close to a value, with tiny movements.
+stagnate | v | 760 | Wages *stagnated* for a decade. | stagnant,stagnation | It suggests growth was expected but didn't come.
+flatline | v | 780 | Investment *flatlined* after 2008. | flat line,flat lined | !Common in news reports, a little casual here.
+unvarying | x | 880 | The ratio was *unvarying* across all five years.
+
+# a figure reaches its highest point
+highest point | n | 40 | Sales reached their *highest point* in 2006. | highest,the highest,reach its highest point,reached its highest point
+peak | v | 90 | The figure *peaked* at 72% in 1999. | reach a peak,reached a peak,reach its peak,reached its peak,hit a peak
+maximum | x | 150 | Output reached a *maximum* of 90 tonnes. | max,reach a maximum,reached a maximum
+high point | n | 330 | The *high point* came in July.
+hit a high | x | 370 | Exports *hit a high* of 40 million. | reach a high,reached a high,hits a high,hit its high
+record high | n | 420 | Tourism reached a *record high* in 2019. | hit a record high,reach a record high
+all time high | n | 480 | The price climbed to an *all-time high*. | reach an all time high,hit an all time high
+top out | vv | 760 | The rate *topped out* at 14%.
+culminate | v | 790 | Growth *culminated* in a peak of 85%. | culminate in,culminated in,culmination | Follow it with "in": the rise culminated in a peak of 85%.
+pinnacle | n | 820 | Cinema attendance reached its *pinnacle* in 1946.
+crest | v | 850 | The wave of new cases *crested* in May.
+apex | x | 880 | The curve reaches its *apex* in 2003.
+zenith | x | 930 | Coal production reached its *zenith* in 1913.
+trap | peek, peeked, pick, picked, pique | Listen to the vowel and check the spelling: p-e-a-k.
+trap | climax | "Climax" is for stories and events, not data.
+
+# a figure reaches its lowest point
+lowest point | n | 40 | The rate was at its *lowest point* in 1993. | lowest,the lowest,reach its lowest point,reached its lowest point
+the bottom | x | 100 | Prices reached *the bottom* in 2009. | bottom,hit the bottom,reach the bottom,hit bottom | !Write "reached its lowest point" instead.
+minimum | x | 150 | Traffic falls to a *minimum* at 3 a.m. | min,reach a minimum,reached a minimum
+low point | n | 300 | The *low point* came in February.
+hit a low | x | 330 | The figure *hit a low* of 8%. | reach a low,reached a low,hits a low,fall to a low,fell to a low
+rock bottom | x | 360 | Sales hit *rock bottom* in 2001. | hit rock bottom | !An idiom. Keep it for Speaking.
+record low | n | 420 | Unemployment fell to a *record low*. | hit a record low,reach a record low
+all time low | n | 480 | Newspaper sales reached an *all-time low*. | hit an all time low
+bottom out | v | 560 | The price *bottomed out* at $26.
+trough | n | 640 | The line falls to a *trough* in 1982. | reach a trough,hit a trough | The opposite of a peak on a graph.
+low ebb | x | 860 | Trade was at a *low ebb* during the war. | lowest ebb
+nadir | n | 950 | Output reached its *nadir* in 1945.
+
+# a big or fast change (describe it: sharp, sharply)
+a lot | x | 20 | The number rose *a lot*. | lots | !Write "considerably" or "significantly" instead.
+big | x | 30 | There was a *big* rise in 2003. | large,bigger | !Write "substantial" or "considerable" instead.
+fast | x | 50 | Asia had the *fastest* growth. | quick,quickly,fastest
+huge | x | 90 | There was a *huge* increase in demand. | hugely,enormous,enormously | !Write "dramatic" or "substantial" instead.
+massive | x | 110 | There was a *massive* drop in sales. | massively | !Write "dramatic" or "substantial" instead.
+rapid | x | 140 | The city grew *rapidly* after 1960. | rapidly
+significant | x | 160 | Car use rose *significantly*. | significantly
+sharp | x | 200 | There was a *sharp* fall in 1998. | sharply
+dramatic | x | 210 | Prices rose *dramatically*. | dramatically
+sudden | x | 240 | A *sudden* jump occurred in May. | suddenly
+considerable | x | 320 | The gap widened *considerably*. | considerably
+noticeable | x | 350 | There was a *noticeable* rise in cycling. | noticeably
+substantial | x | 380 | Costs fell *substantially*. | substantially
+notable | x | 400 | The most *notable* change was in rail travel. | notably
+steep | x | 420 | The line shows a *steep* climb from 1990. | steeply
+drastic | x | 480 | Fishing was cut *drastically*. | drastically
+exponential | x | 620 | Internet use grew *exponentially*. | exponentially | Only when the growth itself keeps speeding up, not for any big rise.
+marked | x | 640 | There was a *marked* increase in obesity. | markedly
+swift | x | 660 | Recovery was *swift* after 2010. | swiftly
+abrupt | x | 720 | Growth came to an *abrupt* halt. | abruptly
+pronounced | x | 800 | The fall was most *pronounced* in Spain.
+precipitous | x | 960 | The sector saw a *precipitous* decline. | precipitously | For a very steep fall.
+trap | very | "Very" needs another word after it. Which word?
+
+# a small or slow change (describe it: slight, slightly)
+a little | x | 20 | Sales rose *a little*. | a bit,little,little bit,a little bit | !Write "slightly" instead.
+small | x | 30 | There was a *small* rise in 2001.
+slow | x | 40 | The figure rose *slowly*. | slowly
+tiny | x | 70 | There was a *tiny* drop in March. | | !Write "marginal" or "slight" instead.
+slight | x | 120 | Exports fell *slightly*. | slightly
+gradual | x | 150 | The rate rose *gradually* to 20%. | gradually
+steady | x | 190 | There was a *steady* rise over ten years. | steadily
+step by step | x | 200 | The number grew *step by step*. | bit by bit,little by little | !Write "gradually" instead.
+minor | x | 230 | There were only *minor* changes.
+moderate | x | 340 | Growth was *moderate* until 1990. | moderately
+gentle | x | 380 | The line shows a *gentle* upward slope. | gently
+minimal | x | 440 | The change in diet was *minimal*. | minimally
+modest | x | 480 | There was a *modest* gain of 3%. | modestly
+subtle | x | 520 | The shift between 2000 and 2005 was *subtle*. | subtly
+marginal | x | 560 | The figure rose *marginally* to 51%. | marginally
+progressive | x | 620 | The rate fell *progressively* each year. | progressively
+negligible | x | 760 | The difference was *negligible*. | negligibly
+incremental | x | 780 | Wages rose in *incremental* steps. | incrementally
+minute | x | 800 | The change was *minute*: just 0.1%. | minutely
+fractional | x | 840 | There was a *fractional* rise to 7.2%. | fractionally
+imperceptible | x | 930 | The change was almost *imperceptible*. | imperceptibly
+
+# "about": a number is not exact
+about | x | 20 | *About* 40% of adults cycled.
+around | x | 30 | *Around* 3,000 people took part.
+almost | x | 60 | *Almost* half of the budget went on housing.
+nearly | x | 60 | *Nearly* 80% owned a car.
+approximately | x | 120 | *Approximately* two thirds lived in cities. | approximate,approx
+roughly | x | 160 | *Roughly* one in five travelled by bus. | rough
+close to | x | 200 | The figure was *close to* 60%. | near,near to
+just over | x | 240 | *Just over* a quarter chose tea. | slightly over,slightly more than,a little over,just above
+just under | x | 240 | *Just under* half were employed. | slightly under,slightly less than,a little under,just below
+more or less | x | 280 | The share was *more or less* 30%. | | !Write "roughly" instead.
+or so | x | 420 | It took a decade *or so* to recover. | | !Write "approximately" instead.
+an estimated | x | 460 | *An estimated* 2 million people moved. | estimated | Only when the figure really is an estimate.
+virtually | x | 480 | *Virtually* all homes had electricity.
+give or take | x | 500 | The total was 500, *give or take*. | | !Good in Speaking, too casual for Task 1.
+some | x | 560 | *Some* 300 factories closed.
+approaching | x | 620 | Output was *approaching* 90 tonnes. | approach
+in the region of | x | 740 | Costs were *in the region of* $4 million. | in the region
+circa | x | 800 | The mill was built *circa* 1850. | | For dates, not amounts.
+just shy of | x | 820 | The figure was *just shy of* 50%. | shy of
+on the order of | x | 860 | Losses were *on the order of* 10%. | in the order of,of the order of
+in the vicinity of | x | 880 | The total was *in the vicinity of* 7,000. | in the vicinity
+
+# one figure is bigger than another
+more than | x | 20 | Women read *more than* men. | more
+higher than | x | 40 | Rents were *higher than* in 1990. | higher
+bigger than | x | 40 | Asia's share was *bigger than* Europe's. | bigger,larger than,larger
+greater than | x | 90 | Demand was *greater than* supply. | greater
+beat | x | 140 | Coffee *beat* tea in every year. | beats,beaten,beating | !Write "exceeded" instead.
+ahead of | x | 240 | France was *ahead of* Italy until 2005. | ahead
+exceed | v | 260 | Imports *exceeded* exports from 1998. | in excess of
+lead | x | 300 | Brazil *led* with 45 million bags. | leads,led,leading
+overtake | x | 320 | Mobile phones *overtook* landlines in 2003. | overtakes,overtook,overtaken,overtaking | For the moment one line crosses above another.
+dominate | v | 380 | Coal *dominated* the energy mix. | dominant,dominance
+surpass | v | 420 | China *surpassed* Germany in 2009.
+top | vv | 460 | Spending on food *topped* all other categories.
+outnumber | v | 480 | Women *outnumbered* men on arts courses. | | For things you can count.
+outperform | v | 540 | Girls *outperformed* boys in science. | | For results and performance.
+pull ahead of | v | 580 | Rail *pulled ahead of* road in 2011. | pull ahead,pulled ahead
+outpace | v | 700 | Growth in Asia *outpaced* growth in Europe. | | For comparing speed of growth.
+outstrip | vv | 760 | Demand *outstripped* supply.
+dwarf | v | 820 | US spending *dwarfed* that of Canada. | | Only for a very large gap.
+eclipse | v | 900 | Streaming *eclipsed* DVD sales in 2015.
+trap | better than, better | A bigger number isn't always better. Describe size, not quality.
+trap | over | "Over" works with a number (over 50%). Here you need to compare two figures.
+
+# a part makes up a share of the whole
+make up | x | 90 | Students *made up* 40% of visitors. | makes up,made up,making up
+account for | v | 160 | Transport *accounted for* a third of emissions.
+take up | x | 200 | Rent *took up* half of all spending. | takes up,took up,taken up,taking up
+consist of | v | 240 | The diet *consisted of* 60% rice. | | The whole comes first: the diet consisted of 60% rice.
+represent | v | 280 | Oil *represented* 35% of energy use.
+contribute | v | 340 | Farming *contributed* 12% of income. | contribute to,contributed to
+form | v | 360 | Retired people *formed* the largest group.
+amount to | v | 400 | Waste *amounted to* 9% of the total. | amount,amounted
+responsible for | x | 420 | Industry was *responsible for* 45% of water use. | be responsible for
+comprise | v | 460 | The workforce *comprised* 70% women. | | The whole comes first: the workforce comprised 70% women.
+occupy | v | 480 | Forest *occupied* 30% of the land. | | Best for land, space and time.
+composed of | x | 500 | The mixture was *composed of* 80% sand. | compose,composed,be composed of
+constitute | v | 540 | Exports *constituted* a fifth of GDP.
+claim | v | 660 | The top brand *claimed* 28% of the market.
+equate to | v | 720 | This *equated to* one in six households. | equate
+lion's share | x | 780 | Heating took the *lion's share* of energy. | lions share,the lion's share | An idiom for the largest part.
+trap | consist, consists, consisted | Nearly. "Consist" needs a small word after it.
+trap | include, included, includes, including | "Include" names some members of a group. It doesn't give a share.
+
+# a figure recovers after a fall
+go back up | x | 50 | Sales *went back up* in 2012. | goes back up,went back up,going back up | !Write "recover" instead.
+improve | v | 80 | The figure *improved* in the second half. | improvement
+recover | v | 90 | Tourism *recovered* by 2011. | recovery,recoveries
+come back | x | 110 | Demand *came back* in spring. | came back,comes back,comeback,make a comeback | !Write "recover" instead.
+return to | v | 140 | Output *returned to* its 2005 level. | return,returned,returns
+bounce back | v | 180 | Prices *bounced back* within a year. | | !Fairly casual. "Rebound" is the formal version.
+pick up | v | 260 | Trade *picked up* after 1995.
+climb back | v | 300 | The rate *climbed back* to 60%. | climb back up,climbed back up
+rebound | v | 340 | Car sales *rebounded* in 2010.
+regain | v | 480 | Rail *regained* its earlier share. | regain ground,regained ground | It needs an object: regained its share.
+turnaround | n | 520 | There was a *turnaround* in 2003. | turn around,turned around
+revive | v | 560 | Exports *revived* in the late 1990s. | revival,revivals
+rally | v | 600 | The currency *rallied* in June. | | Best for prices, shares and currencies.
+upswing | n | 740 | An *upswing* followed the recession.
+resurgence | x | 780 | Vinyl records saw a *resurgence* after 2008. | resurge,resurged,resurgent
+recoup | v | 820 | The firm *recouped* its losses by 2014. | | It needs an object: recouped its losses.
+claw back | v | 860 | Shops *clawed back* some of their lost sales. | | It means recovering slowly and with difficulty.
+trap | recuperate, recuperated, heal, healed | That's for people getting better after an illness.
+
+# a chart "shows" something
+show | v | 20 | The chart *shows* spending in 2010. | shown
+give information about | x | 90 | The table *gives information about* five cities. | gives information about,gives information on,give information on,give information
+compare | v | 130 | The chart *compares* three countries. | comparison
+describe | v | 150 | The table *describes* changes in diet.
+illustrate | v | 180 | The graph *illustrates* trends in travel. | illustration
+present | v | 220 | The table *presents* data on housing.
+display | v | 240 | The chart *displays* monthly rainfall.
+indicate | v | 260 | The figures *indicate* a rise in cycling.
+summarise | v | 300 | The table *summarises* the survey results. | summarize,summarizes,summarized
+represent | v | 320 | The bars *represent* the three age groups.
+demonstrate | v | 340 | The data *demonstrate* a clear trend.
+highlight | v | 360 | The chart *highlights* differences in income.
+reveal | v | 380 | The graph *reveals* a steady decline.
+depict | v | 420 | The diagram *depicts* the life cycle of a salmon.
+break down | x | 440 | The chart *breaks down* household spending. | breaks down,broke down,broken down
+outline | v | 480 | The flow chart *outlines* how glass is recycled.
+detail | v | 620 | The table *details* energy use by sector.
+portray | v | 640 | The maps *portray* the town in 1950 and today.
+plot | vv | 680 | The graph *plots* income against age.
+provide a breakdown of | x | 700 | The pie chart *provides a breakdown of* costs. | provides a breakdown of,give a breakdown of,gives a breakdown of,breakdown
+chart | v | 740 | The graph *charts* the growth of the city.
+set out | x | 760 | The table *sets out* the results by region. | sets out
+trace | v | 790 | The graph *traces* birth rates since 1900.
+delineate | v | 930 | The map *delineates* the new industrial zone.
+trap | tell, tells, told, say, says, talk about, talks about | People tell and say. A chart needs a different verb.
+
+# linking words that contrast two figures
+but | x | 20 | Tea fell, *but* coffee rose.
+however | x | 50 | Tea fell. *However*, coffee rose.
+while | x | 90 | Tea fell, *while* coffee rose. | whilst
+although | x | 110 | *Although* tea fell, coffee rose. | even though
+compared to | x | 120 | Men spent 40%, *compared to* 25% for women. | compared with,compare to,compare with
+on the other hand | x | 130 | Tea, *on the other hand*, fell.
+though | x | 140 | Tea fell, *though* only slightly.
+whereas | x | 160 | Tea fell, *whereas* coffee rose.
+in contrast | x | 200 | *In contrast*, coffee rose to 60%. | contrast,in contrast to
+in comparison | x | 240 | Coffee, *in comparison*, rose by 5%. | in comparison with,in comparison to,by comparison
+by contrast | x | 260 | Coffee, *by contrast*, rose steadily.
+unlike | x | 280 | *Unlike* tea, coffee became more popular.
+yet | x | 380 | Prices rose, *yet* demand grew.
+versus | x | 420 | The rate was 40% *versus* 25% in 1990. | vs | !Write "compared with" instead.
+as opposed to | x | 480 | Half chose rail, *as opposed to* 12% in Italy.
+conversely | x | 520 | *Conversely*, rural areas lost residents.
+in stark contrast | x | 580 | *In stark contrast*, the figure for Japan halved. | stark contrast,in sharp contrast,in marked contrast
+the reverse is true | x | 780 | In Spain, *the reverse is true*. | the opposite is true,the reverse was true,the opposite was true
+trap | on the contrary | "On the contrary" denies a statement. To compare figures, use "in contrast".
+trap | besides, moreover, furthermore, in addition, also | That adds a similar point. You need one that shows a difference.
+`;
+
+/* ---------- parsing and matching ---------- */
+const $ = id => document.getElementById(id);
+const norm = s => s.toLowerCase().replace(/[’']/g,"").replace(/[^a-z ]+/g," ").replace(/\s+/g," ").trim();
+
+function inflect(head, type){
+  const [w,...restA] = head.split(" "), rest = restA.length ? " "+restA.join(" ") : "";
+  const consY = /[^aeiou]y$/.test(w), out = [head];
+  if(type==="n"){ out.push(/[^aeiou]y$/.test(head) ? head.slice(0,-1)+"ies" : /(s|x|z|ch|sh)$/.test(head) ? head+"es" : head+"s"); return out; }
+  if(type!=="v" && type!=="vv") return out;
+  const s = consY ? w.slice(0,-1)+"ies" : /(s|x|z|ch|sh)$/.test(w) ? w+"es" : w+"s";
+  const stem = type==="vv" ? w+w.slice(-1) : w;
+  const ed = consY ? w.slice(0,-1)+"ied" : w.endsWith("e") ? w+"d" : stem+"ed";
+  const ing = w.endsWith("e") && !w.endsWith("ee") ? w.slice(0,-1)+"ing" : stem+"ing";
+  out.push(s+rest, ed+rest, ing+rest);
+  return out;
+}
+
+const CATS = BANK_TEXT.trim().split(/\n(?=# )/).map((block,ci)=>{
+  const lines = block.trim().split("\n");
+  const cat = {title:lines[0].slice(2), entries:[], forms:new Map(), traps:new Map()};
+  for(const line of lines.slice(1)){
+    const f = line.split("|").map(x=>x.trim());
+    if(f.length<3) continue;
+    if(f[0]==="trap"){ f[1].split(",").forEach(t=>cat.traps.set(norm(t),f[2])); continue; }
+    const e = {id:ci+":"+f[0], cat, word:f[0], pts:+f[2], ex:f[3], note:(f[5]||"").replace(/^!/,""), informal:(f[5]||"").startsWith("!")};
+    for(const form of [...inflect(f[0],f[1]), ...(f[4]||"").split(",")])
+      if(norm(form) && !cat.forms.has(norm(form))) cat.forms.set(norm(form),e);
+    cat.entries.push(e);
+  }
+  return cat;
+});
+const ALL = CATS.flatMap(c=>c.entries);
+
+function distance(a,b){
+  let prev = Array.from({length:b.length+1},(_,i)=>i);
+  for(let i=1;i<=a.length;i++){
+    const cur=[i];
+    for(let j=1;j<=b.length;j++) cur[j]=Math.min(prev[j]+1,cur[j-1]+1,prev[j-1]+(a[i-1]!==b[j-1]));
+    prev=cur;
+  }
+  return prev[b.length];
+}
+// Tries the answer as typed, then without words like "to", "a", "it was", "remained".
+function find(map,text){
+  let t = norm(text);
+  for(;;){
+    if(map.has(t)) return map.get(t);
+    const cut = t.replace(/^(to|a|an|the|it|its|there|is|was|are|were|be|been|become|became|remain|remains|remained|stay|stays|stayed|keep|kept|reach|reaches|reached|hit|hits) /,"");
+    if(cut===t) return null;
+    t = cut;
+  }
+}
+function judge(cat,text){
+  const e = find(cat.forms,text);
+  if(e) return {kind:"hit",entry:e};
+  const trap = find(cat.traps,text);
+  if(trap) return {kind:"trap",why:trap};
+  for(const c of CATS){ if(c!==cat && find(c.forms,text)) return {kind:"other",cat:c}; }
+  const t = norm(text), limit = t.length>=9 ? 2 : t.length>=5 ? 1 : 0;
+  if(limit) for(const form of cat.forms.keys())
+    if(form.length>=5 && Math.abs(form.length-t.length)<=limit && distance(t,form)<=limit) return {kind:"spelling"};
+  return {kind:"unknown"};
+}
+
+/* ---------- helpers ---------- */
+function el(tag,cls,text){ const n=document.createElement(tag); if(cls)n.className=cls; if(text!=null)n.textContent=text; return n; }
+function starred(text,gap){ // "*word*" becomes highlighted, or a blank
+  const span = el("span");
+  text.split("*").forEach((p,i)=> span.append(i%2 ? (gap ? "_____" : el("em","k",p)) : p));
+  return span;
+}
+const cleanTitle = c => c.title.replace(/ \(.*\)$/,"");
+const fmt = n => n.toLocaleString("en-GB");
+const shuffle = a => { a=[...a]; for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]];} return a; };
+const store = {
+  get(k,d){ try{ return JSON.parse(localStorage.getItem("range."+k)) ?? d; }catch{ return d; } },
+  set(k,v){ try{ localStorage.setItem("range."+k,JSON.stringify(v)); }catch{} }
+};
+function show(id){
+  for(const s of document.querySelectorAll("main>section")) s.hidden = s.id!==id;
+  scrollTo(0,0);
+}
+const tier = p => p>=800?"Summit":p>=500?"Rare":p>=250?"Strong":p>=100?"Solid":"Common";
+function wordRow(e,got){
+  const li = el("li",got?"got":""), w = el("span","w",e.word);
+  if(got) w.append(el("span","tag","  ✓ yours"));
+  const ex = el("span","ex"); ex.append(starred(e.ex)); if(e.note) ex.append(" "+(e.informal?"Informal. ":"")+e.note);
+  li.append(el("span","pts",e.pts),w,ex);
+  return li;
+}
+
+/* ---------- game ---------- */
+let G=null, tick=null;
+function goHome(){
+  clearInterval(tick);
+  const b = store.get("best",null);
+  $("best").textContent = b ? `Best game on this device: ${fmt(b.avg)} points per round.` : "";
+  show("home");
+}
+function startGame(){
+  G = {cats:shuffle(CATS).slice(0,+$("optRounds").value), i:0, score:0, secs:+$("optTime").value, rounds:[]};
+  startRound();
+}
+function startRound(){
+  const cat = G.cats[G.i];
+  G.r = {cat, found:[], unknown:[], pts:0, open:true};
+  $("roundNo").textContent = `Round ${G.i+1} of ${G.cats.length}`;
+  $("prompt").textContent = "Name a word or phrase for: "+cat.title;
+  $("score").textContent = fmt(G.score);
+  $("say").textContent = "Type as many as you can. Every correct answer adds to your score.";
+  $("answer").value = "";
+  show("play"); draw(); $("answer").focus();
+  clearInterval(tick);
+  G.end = Date.now()+G.secs*1000;
+  $("clock").classList.remove("low");
+  if(!G.secs){ $("clock").textContent="No limit"; return; }
+  const run = ()=>{
+    const left = Math.max(0,Math.ceil((G.end-Date.now())/1000));
+    $("clock").textContent = Math.floor(left/60)+":"+String(left%60).padStart(2,"0");
+    $("clock").classList.toggle("low",left<=10);
+    if(!left) endRound();
+  };
+  run(); tick = setInterval(run,250);
+}
+function say(strong,rest){ const p=$("say"); p.replaceChildren(el("strong","",strong)," "+(rest||"")); }
+
+function submit(ev){
+  ev.preventDefault();
+  const text = $("answer").value.trim(), r = G.r;
+  if(!r.open || !norm(text)) return;
+  const res = judge(r.cat,text);
+  if(res.kind!=="spelling") $("answer").value="";
+  $("answer").focus();
+  if(res.kind==="hit"){
+    const e = res.entry;
+    if(r.found.includes(e)) return say("Already counted.",`"${e.word}" and its other forms count once.`);
+    r.found.push(e); r.pts+=e.pts; G.score+=e.pts;
+    $("score").textContent = fmt(G.score);
+    say(`+${e.pts} ${tier(e.pts)}: ${e.word}.`, (e.informal?"Informal. ":"")+e.note);
+    draw(true);
+  }
+  else if(res.kind==="trap") say("Careful.",res.why);
+  else if(res.kind==="other") say("Good phrase, wrong meaning.",`"${text}" fits: ${cleanTitle(res.cat)}.`);
+  else if(res.kind==="spelling") say("Very close.","Check your spelling and try again.");
+  else { if(!r.unknown.includes(text)) r.unknown.push(text); say("Not in the word bank.",`"${text}" is saved so you can check it after the game.`); }
+}
+
+// Each answer becomes a mountain, as tall as its score.
+function draw(isNew){
+  const svg=$("range"), W=svg.clientWidth||700, base=200, found=G.r.found, n=Math.max(found.length,6);
+  svg.setAttribute("viewBox",`0 0 ${W} 230`);
+  const step=(W-30)/n, half=Math.min(step*.72,58);
+  let h=`<path d="M4 ${base} Q ${W*.3} ${base-4} ${W*.5} ${base} T ${W-4} ${base-1}" fill="none" stroke="#1f1713" stroke-width="1.5"/>`;
+  found.forEach((e,i)=>{
+    const x=15+step*(i+.5), H=18+e.pts*.15, top=base-H, j=k=>((e.word.charCodeAt(k%e.word.length)*7)%9-4)*half/60;
+    const l=`${x-half} ${base} L${x-half*.62+j(0)} ${base-H*.42} L${x-half*.34+j(1)} ${base-H*.6} L${x} ${top}`;
+    const rr=`L${x+half*.3+j(2)} ${base-H*.66} L${x+half*.58+j(0)} ${base-H*.38} L${x+half} ${base}`;
+    let hatch="";
+    for(let k=1;k<=5;k++){ const t=k/6; hatch+=`M${x+half*t*.92} ${top+H*(t+.06)} L${x+half*t*.5} ${Math.min(base-2,top+H*(t+.3))} `; }
+    const c = e.pts>=500 ? "#963318" : "#1f1713";
+    h+=`<g class="${isNew&&i===found.length-1?"new":""}"><path d="M${l} ${rr}Z" fill="#f4ecdd" stroke="${c}" stroke-width="1.8" stroke-linejoin="round"/><path d="${hatch}" stroke="${c}" stroke-width="1.1" fill="none"/></g>`;
+    h+=`<text x="${x}" y="${top-7}" text-anchor="middle">${e.pts}</text>`;
+  });
+  svg.innerHTML=h;
+}
+
+function endRound(){
+  if(!G.r.open) return;
+  G.r.open=false; clearInterval(tick);
+  const r=G.r; G.rounds.push(r);
+  $("rvNo").textContent=`Round ${G.i+1} of ${G.cats.length}`;
+  $("rvScore").textContent=fmt(G.score);
+  $("rvTitle").textContent=cleanTitle(r.cat);
+  $("rvSum").textContent=`You found ${r.found.length} of ${r.cat.entries.length} answers for ${fmt(r.pts)} points.`;
+  $("next").textContent = G.i+1<G.cats.length ? "Next round" : "See final score";
+  $("rvWords").replaceChildren(...[...r.cat.entries].sort((a,b)=>b.pts-a.pts).map(e=>wordRow(e,r.found.includes(e))));
+  show("review");
+}
+function nextRound(){ if(++G.i<G.cats.length) startRound(); else finish(); }
+
+function finish(){
+  const found=G.rounds.flatMap(r=>r.found), top=[...found].sort((a,b)=>b.pts-a.pts)[0], avg=Math.round(G.score/G.rounds.length);
+  const old=store.get("best",null);
+  if(G.score && (!old || avg>old.avg)) store.set("best",{avg});
+  store.set("missed",G.rounds.flatMap(r=>r.cat.entries.filter(e=>!r.found.includes(e)&&!e.informal).map(e=>e.id)));
+  $("dnTitle").textContent=`${fmt(G.score)} points`;
+  $("dnSum").textContent = top ? `You named ${found.length} ${found.length===1?"answer":"answers"}. Your best was "${top.word}", worth ${top.pts}.` : "No answers this time. Try the flash cards, then play again.";
+  $("dnRounds").replaceChildren(...G.rounds.map(r=>{
+    const li=el("li"); li.append(el("span","pts",fmt(r.pts)),el("span","w",cleanTitle(r.cat)),el("span","ex",r.found.map(e=>e.word).join(", ")||"No answers")); return li;
+  }));
+  const unk=G.rounds.flatMap(r=>r.unknown.map(u=>[u,r.cat]));
+  $("unknownBox").hidden=!unk.length;
+  $("dnUnknown").replaceChildren(...unk.map(([u,c])=>{ const li=el("li"); li.append(el("span","pts","?"),el("span","w",u),el("span","ex","For: "+cleanTitle(c))); return li; }));
+  show("done");
+}
+
+/* ---------- flash cards ---------- */
+let queue=[], flipped=false;
+function openCards(deck){
+  const known=new Set(store.get("known",[])), missed=store.get("missed",[]);
+  const learning=ALL.filter(e=>!e.informal&&!known.has(e.id)).length;
+  const opts=[["learning",`Not learned yet (${learning})`]];
+  if(missed.length) opts.push(["missed",`Missed last game (${missed.length})`]);
+  CATS.forEach((c,i)=>opts.push(["c"+i,cleanTitle(c)]));
+  $("deck").replaceChildren(...opts.map(([v,t])=>{const o=el("option","",t);o.value=v;return o;}));
+  $("deck").value = opts.some(o=>o[0]===deck) ? deck : "learning";
+  loadDeck(); show("cards");
+}
+function loadDeck(){
+  const d=$("deck").value, known=new Set(store.get("known",[])), missed=new Set(store.get("missed",[]));
+  queue = shuffle(ALL.filter(e=>!e.informal && (d==="learning" ? !known.has(e.id) : d==="missed" ? missed.has(e.id) : e.cat===CATS[+d.slice(1)])));
+  flipped=false; paintCard();
+}
+function paintCard(){
+  const e=queue[0], c=$("card"), gapSide=$("side").value==="gap";
+  $("cdLeft").textContent = `${queue.length} ${queue.length===1?"card":"cards"} left`;
+  $("cdActions").style.visibility = e&&flipped ? "visible" : "hidden";
+  if(!e){ c.replaceChildren(el("span","big","Deck finished"),el("span","mid","Choose another deck, or tap to go through this one again.")); return; }
+  const mid=el("span","mid");
+  if(!flipped && !gapSide) return c.replaceChildren(el("span","big",e.word),el("span","note","Tap to see the meaning"));
+  if(!flipped){ mid.append(starred(e.ex,true)); return c.replaceChildren(el("span","big",cleanTitle(e.cat)),mid,el("span","note","Tap to see the word")); }
+  mid.append(starred(e.ex));
+  c.replaceChildren(el("span","big",e.word),el("span","mid",cleanTitle(e.cat)),mid,el("span","note",e.note));
+}
+function flip(){ if(!queue.length) return loadDeck(); flipped=!flipped; paintCard(); }
+function rate(ok){
+  if(!flipped||!queue.length) return;
+  const e=queue.shift(), known=new Set(store.get("known",[]));
+  if(ok) known.add(e.id); else { known.delete(e.id); queue.push(e); }
+  store.set("known",[...known]); flipped=false; paintCard(); $("card").focus();
+}
+
+/* ---------- wiring ---------- */
+$("start").onclick=$("again").onclick=startGame;
+$("answerForm").onsubmit=submit;
+$("endRound").onclick=endRound;
+$("next").onclick=nextRound;
+$("toCards").onclick=()=>openCards("learning");
+$("studyMissed").onclick=()=>openCards("missed");
+$("deck").onchange=loadDeck;
+$("side").onchange=()=>{flipped=false;paintCard();};
+$("card").onclick=flip;
+$("cdAgain").onclick=()=>rate(false);
+$("cdKnow").onclick=()=>rate(true);
+document.querySelectorAll("[data-home]").forEach(b=>b.onclick=goHome);
+addEventListener("resize",()=>{ if(G&&!$("play").hidden) draw(); });
+goHome();
+</script>
+</body>
+</html>
