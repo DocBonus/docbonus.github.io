@@ -15,7 +15,9 @@
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 body{margin:0;background:var(--paper);color:var(--ink);font:18px/1.5 var(--body)}
-main{max-width:760px;margin:0 auto;padding:28px 20px 64px}
+header{max-width:760px;margin:0 auto;padding:12px 20px 0;display:flex;justify-content:flex-end}
+#sound{font-size:1rem;padding:6px 14px;border-color:var(--line)}
+main{max-width:760px;margin:0 auto;padding:14px 20px 64px}
 h1,h2{font-family:var(--display);font-weight:400;line-height:1.12;margin:0;text-wrap:balance}
 h1{font-size:clamp(3.2rem,13vw,5.5rem);color:var(--red)}
 h2{font-size:clamp(1.8rem,6vw,2.6rem)}
@@ -61,6 +63,7 @@ em.k{font-style:normal;color:var(--red)}
 </style>
 </head>
 <body>
+<header><button id="sound"></button></header>
 <main>
 
 <section id="home">
@@ -538,6 +541,7 @@ const store = {
   set(k,v){ try{ localStorage.setItem("range."+k,JSON.stringify(v)); }catch{} }
 };
 function show(id){
+  pageTurn();
   for(const s of document.querySelectorAll("main>section")) s.hidden = s.id!==id;
   scrollTo(0,0);
 }
@@ -548,6 +552,73 @@ function wordRow(e,got){
   const ex = el("span","ex"); ex.append(starred(e.ex)); if(e.note) ex.append(" "+(e.informal?"Informal. ":"")+e.note);
   li.append(el("span","pts",e.pts),w,ex);
   return li;
+}
+
+/* ---------- sound ----------
+   Effects are made in the browser. Music is music.mp3 in this folder:
+   "Ninja Adventure" theme 1 by Pixel-boy (Superpowers asset packs), CC0.
+   The file repeats a little of its own start and end, so a loop of
+   exactly MUSIC_LOOP seconds has no gap. Change both to swap the track. */
+const MUSIC_LOOP = 82.285714, MUSIC_VOLUME = .3, FX_VOLUME = .8;
+const sound = {on:store.get("sound",true), ctx:null, master:null, fx:null, fallback:null};
+function wake(){ // browsers only allow sound after a tap or key press
+  if(!sound.on) return;
+  if(sound.ctx){ if(sound.ctx.state!=="running" && !document.hidden) sound.ctx.resume(); return; }
+  const AC = window.AudioContext||window.webkitAudioContext;
+  if(!AC) return;
+  const c = sound.ctx = new AC();
+  sound.master = c.createGain(); sound.master.connect(c.destination);
+  sound.fx = c.createGain(); sound.fx.gain.value = FX_VOLUME; sound.fx.connect(sound.master);
+  c.resume();
+  fetch("music.mp3").then(r=>{ if(!r.ok) throw 0; return r.arrayBuffer(); }).then(b=>c.decodeAudioData(b)).then(buf=>{
+    const src=c.createBufferSource(), g=c.createGain();
+    src.buffer=buf; src.loop=true; src.loopStart=.25; src.loopEnd=.25+MUSIC_LOOP;
+    g.gain.setValueAtTime(0,c.currentTime); g.gain.linearRampToValueAtTime(MUSIC_VOLUME,c.currentTime+2);
+    src.connect(g).connect(sound.master); src.start(0,.25);
+  }).catch(()=>{ // opened by double-clicking the file: play it the simple way
+    const a = sound.fallback = new Audio("music.mp3"); a.loop=true; a.volume=MUSIC_VOLUME;
+    if(sound.on) a.play().catch(()=>{});
+  });
+}
+function note(freq,at,len,vol=.2,type="square"){
+  const c=sound.ctx, t=c.currentTime+at, o=c.createOscillator(), g=c.createGain();
+  o.type=type; o.frequency.value=freq;
+  g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(vol,t+.005); g.gain.exponentialRampToValueAtTime(.001,t+len);
+  o.connect(g).connect(sound.fx); o.start(t); o.stop(t+len+.02);
+}
+function noise(at,len,from,to,vol){
+  const c=sound.ctx, t=c.currentTime+at, buf=c.createBuffer(1,Math.ceil(c.sampleRate*len),c.sampleRate), d=buf.getChannelData(0);
+  for(let i=0;i<d.length;i++) d[i]=Math.random()*2-1;
+  const s=c.createBufferSource(), f=c.createBiquadFilter(), g=c.createGain();
+  s.buffer=buf; f.type="bandpass"; f.Q.value=.8;
+  f.frequency.setValueAtTime(from,t); f.frequency.exponentialRampToValueAtTime(to,t+len);
+  g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(vol,t+len*.35); g.gain.linearRampToValueAtTime(0,t+len);
+  s.connect(f).connect(g).connect(sound.fx); s.start(t);
+}
+const canPlay = () => sound.on && sound.ctx;
+// The rarer the word, the longer and brighter the fanfare. All in D major, like the music.
+const D5=587.33, E5=659.26, Fs5=739.99, A5=880, B5=987.77, D6=1174.66, E6=1318.51, Fs6=1479.98, A6=1760, D7=2349.32;
+const FANFARE = {
+  Common(){ note(D5,0,.12,.16); },
+  Solid(){ note(D5,0,.1); note(A5,.08,.2); },
+  Strong(){ [D5,Fs5,A5].forEach((f,i)=>note(f,i*.075,.12)); note(D6,.225,.32); },
+  Rare(){ [D5,Fs5,A5,D6,Fs6].forEach((f,i)=>note(f,i*.07,.12)); note(A6,.35,.5); note(Fs6,.35,.5,.12); note(D5/2,.35,.5,.3,"triangle"); },
+  Summit(){
+    [D5,D5,D5].forEach((f,i)=>{ note(f,i*.1,.09); note(f*.75,i*.1,.09,.1); });
+    [[Fs5,.3],[E5,.42],[Fs5,.54]].forEach(([f,t])=>note(f,t,.12));
+    [D5,Fs5,A5,D6].forEach(f=>note(f,.68,1.1,.12)); note(D5/4,.68,1.1,.4,"triangle");
+    [A5,D6,Fs6,A6,D7,A6,D7].forEach((f,i)=>note(f,.76+i*.07,.16,.09));
+    noise(.68,.7,5000,9000,.12);
+  }
+};
+const cheer = p => { if(canPlay()) FANFARE[tier(p)](); };
+function pageTurn(){ if(!canPlay()) return; noise(0,.17,900,3800,.55); noise(.13,.2,4200,1300,.4); noise(.31,.05,700,400,.5); }
+function paintSound(){ $("sound").textContent = sound.on ? "Sound: on" : "Sound: off"; }
+function toggleSound(){
+  sound.on=!sound.on; store.set("sound",sound.on); paintSound();
+  if(sound.on){ wake(); sound.fallback?.play().catch(()=>{}); }
+  else { sound.ctx?.suspend(); sound.fallback?.pause(); }
+  if(!$("play").hidden) $("answer").focus();
 }
 
 /* ---------- game ---------- */
@@ -598,7 +669,7 @@ function submit(ev){
     r.found.push(e); r.pts+=e.pts; G.score+=e.pts;
     $("score").textContent = fmt(G.score);
     say(`+${e.pts} ${tier(e.pts)}: ${e.word}.`, (e.informal?"Informal. ":"")+e.note);
-    draw(true);
+    draw(true); cheer(e.pts);
   }
   else if(res.kind==="trap") say("Careful.",res.why);
   else if(res.kind==="other") say("Good phrase, wrong meaning.",`"${text}" fits: ${cleanTitle(res.cat)}.`);
@@ -683,15 +754,22 @@ function paintCard(){
   mid.append(starred(e.ex));
   c.replaceChildren(el("span","big",e.word),el("span","mid",cleanTitle(e.cat)),mid,el("span","note",e.note));
 }
-function flip(){ if(!queue.length) return loadDeck(); flipped=!flipped; paintCard(); }
+function flip(){ if(!queue.length){ pageTurn(); return loadDeck(); } flipped=!flipped; pageTurn(); paintCard(); }
 function rate(ok){
   if(!flipped||!queue.length) return;
   const e=queue.shift(), known=new Set(store.get("known",[]));
   if(ok) known.add(e.id); else { known.delete(e.id); queue.push(e); }
-  store.set("known",[...known]); flipped=false; paintCard(); $("card").focus();
+  store.set("known",[...known]); flipped=false; pageTurn(); paintCard(); $("card").focus();
 }
 
 /* ---------- wiring ---------- */
+paintSound();
+$("sound").onclick=toggleSound;
+for(const ev of ["click","keydown"]) addEventListener(ev,e=>{ if(!e.target.closest?.("#sound")) wake(); },true);
+document.addEventListener("visibilitychange",()=>{ // go quiet when the tab is hidden
+  if(document.hidden){ sound.ctx?.suspend(); sound.fallback?.pause(); }
+  else if(sound.on){ sound.ctx?.resume(); sound.fallback?.play().catch(()=>{}); }
+});
 $("start").onclick=$("again").onclick=startGame;
 $("answerForm").onsubmit=submit;
 $("endRound").onclick=endRound;
